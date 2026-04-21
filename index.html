@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Dark Mode Generator</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+        
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Header */
+        header { 
+            padding: 1rem 2rem; 
+            background: var(--panel); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo { font-weight: 800; font-size: 1.2rem; color: var(--accent); letter-spacing: -1px; }
+
+        .nav-btns { display: flex; gap: 10px; }
+
+        button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        button:hover { border-color: var(--accent); background: #1e293b; }
+        #exportBtn { background: var(--accent); color: var(--bg); border: none; }
+        #exportBtn:hover { opacity: 0.9; }
+
+        /* Main Layout */
+        main { display: flex; flex: 1; overflow: hidden; }
+
+        .editor-section { flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+        .preview-section { flex: 1; display: flex; flex-direction: column; background: #fff; }
+
+        .label { padding: 10px; font-size: 0.8rem; font-weight: bold; color: #64748b; text-transform: uppercase; }
+
+        textarea {
+            flex: 1;
+            background: #000;
+            color: #9cdcfe;
+            border: none;
+            padding: 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+        }
+
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* Preview Filter */
+        .dark-active { filter: invert(1) hue-rotate(180deg); }
+        .dark-active img, .dark-active video { filter: invert(1) hue-rotate(180deg); }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            justify-content: center; align-items: center;
+        }
+
+        .modal-content {
+            background: var(--panel);
+            width: 80%;
+            height: 80%;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: relative;
+        }
+
+        #resultArea {
+            flex: 1;
+            background: #000;
+            color: #adbac7;
+            padding: 15px;
+            border-radius: 8px;
+            overflow: auto;
+            margin: 15px 0;
+            font-size: 13px;
+        }
+
+        .copy-success {
+            position: absolute;
+            top: 20px; right: 20px;
+            background: var(--success);
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" id="txt-logo">DARK MODE GEN</div>
+        <div class="nav-btns">
+            <button id="langBtn">TR / EN</button>
+            <button id="previewToggle">🌙 <span id="txt-preview">Preview Dark</span></button>
+            <button id="exportBtn">🚀 <span id="txt-get">Get Coded Output</span></button>
+        </div>
+    </header>
+
+    <main>
+        <section class="editor-section">
+            <div class="label" id="txt-input">Source Code</div>
+            <textarea id="codeInput" placeholder="Paste your HTML here..."><div style="padding: 50px; text-align:center;">
+  <h1>Hello!</h1>
+  <p>Paste your website code here to add dark mode.</p>
+  <img src="https://picsum.photos/300/200" style="margin-top:20px">
+</div></textarea>
+        </section>
+        <section class="preview-section" id="previewContainer">
+            <div class="label" id="txt-preview-label">Live View</div>
+            <iframe id="previewFrame"></iframe>
+        </section>
+    </main>
+
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <div class="copy-success" id="copyNote">Copied! / Kopyalandı!</div>
+            <h2 id="txt-modal-title">Ready to Use Code</h2>
+            <p id="txt-modal-desc">Dark mode logic and toggle button have been injected into your code.</p>
+            <pre id="resultArea"></pre>
+            <div style="display: flex; gap: 10px;">
+                <button id="copyBtn" style="background: var(--success); color: white; flex: 1;">COPY ALL CODE</button>
+                <button id="closeBtn" style="flex: 1;">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const codeInput = document.getElementById('codeInput');
+        const previewFrame = document.getElementById('previewFrame');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewToggle = document.getElementById('previewToggle');
+        const exportBtn = document.getElementById('exportBtn');
+        const langBtn = document.getElementById('langBtn');
+        const resultArea = document.getElementById('resultArea');
+        const exportModal = document.getElementById('exportModal');
+        const copyBtn = document.getElementById('copyBtn');
+        const closeBtn = document.getElementById('closeBtn');
+
+        let lang = 'en';
+        const dict = {
+            tr: {
+                logo: "KARANLIK MOD ÜRETİCİ",
+                preview: "Karanlık Önizleme",
+                get: "Kodlu Çıktıyı Al",
+                input: "KAYNAK KOD",
+                previewLabel: "CANLI GÖRÜNÜM",
+                title: "Koda Hazır Çıktı",
+                desc: "Karanlık mod mantığı ve açma/kapatma butonu kodunuza başarıyla eklendi.",
+                copy: "TÜM KODU KOPYALA",
+                close: "KAPAT"
+            },
+            en: {
+                logo: "DARK MODE GEN",
+                preview: "Preview Dark",
+                get: "Get Coded Output",
+                input: "SOURCE CODE",
+                previewLabel: "LIVE VIEW",
+                title: "Ready to Use Code",
+                desc: "Dark mode logic and toggle button have been injected into your code.",
+                copy: "COPY ALL CODE",
+                close: "CLOSE"
+            }
+        };
+
+        function updatePreview() {
+            const doc = previewFrame.contentDocument;
+            doc.open();
+            doc.write(codeInput.value);
+            doc.close();
+        }
+
+        previewToggle.onclick = () => previewContainer.classList.toggle('dark-active');
+
+        langBtn.onclick = () => {
+            lang = lang === 'en' ? 'tr' : 'en';
+            document.getElementById('txt-logo').innerText = dict[lang].logo;
+            document.getElementById('txt-preview').innerText = dict[lang].preview;
+            document.getElementById('txt-get').innerText = dict[lang].get;
+            document.getElementById('txt-input').innerText = dict[lang].input;
+            document.getElementById('txt-preview-label').innerText = dict[lang].previewLabel;
+            document.getElementById('txt-modal-title').innerText = dict[lang].title;
+            document.getElementById('txt-modal-desc').innerText = dict[lang].desc;
+            copyBtn.innerText = dict[lang].copy;
+            closeBtn.innerText = dict[lang].close;
+        };
+
+        exportBtn.onclick = () => {
+            let userCode = codeInput.value;
+            
+            // Enjekte edilecek CSS ve JS
+            const injection = `
+<style>
+  .dark-mode-engine { filter: invert(1) hue-rotate(180deg) !important; background: #fff; }
+  .dark-mode-engine img, .dark-mode-engine video { filter: invert(1) hue-rotate(180deg) !important; }
+  #darkToggle {
+    position: fixed; bottom: 20px; right: 20px; z-index: 999999;
+    padding: 12px 20px; border-radius: 50px; cursor: pointer;
+    background: #111; color: #fff; border: 2px solid #444;
+    font-family: sans-serif; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    transition: 0.3s;
+  }
+  #darkToggle:hover { transform: scale(1.05); background: #333; }
+</style>
+
+<button id="darkToggle" onclick="toggleDarkMode()">🌓 Mode</button>
+
+<script>
+  function toggleDarkMode() {
+    document.documentElement.classList.toggle('dark-mode-engine');
+    const isDark = document.documentElement.classList.contains('dark-mode-engine');
+    localStorage.setItem('darkMode', isDark);
+  }
+  if(localStorage.getItem('darkMode') === 'true') {
+    document.documentElement.classList.add('dark-mode-engine');
+  }
+<\/script>
+`;
+
+            // Kodu birleştir (Body sonuna ekle veya en sona ekle)
+            let finalCode = "";
+            if(userCode.includes('</body>')) {
+                finalCode = userCode.replace('</body>', injection + '</body>');
+            } else {
+                finalCode = userCode + injection;
+            }
+
+            resultArea.innerText = finalCode;
+            exportModal.style.display = 'flex';
+        };
+
+        copyBtn.onclick = () => {
+            navigator.clipboard.writeText(resultArea.innerText);
+            document.getElementById('copyNote').style.display = 'block';
+            setTimeout(() => document.getElementById('copyNote').style.display = 'none', 2000);
+        };
+
+        closeBtn.onclick = () => exportModal.style.display = 'none';
+
+        codeInput.oninput = updatePreview;
+        updatePreview();
+    </script>
+</body>
+</html>
